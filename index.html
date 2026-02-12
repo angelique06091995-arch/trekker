@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Water Tracker — 5 Стаканов</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --main-blue: #00a8ff;
+            --light-blue: #e1f5fe;
+            --white: #ffffff;
+            --text-color: #2f3640;
+            --transition: all 0.4s ease;
+        }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background-color: var(--light-blue);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            background-color: var(--white);
+            padding: 2rem;
+            border-radius: 30px;
+            box-shadow: 0 10px 30px rgba(0, 168, 255, 0.1);
+            text-align: center;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        h1 {
+            font-weight: 600;
+            font-size: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        /* Большой стакан */
+        .glass-container {
+            width: 120px;
+            height: 180px;
+            border: 4px solid var(--text-color);
+            border-bottom-left-radius: 20px;
+            border-bottom-right-radius: 20px;
+            margin: 0 auto 2rem;
+            position: relative;
+            overflow: hidden;
+            background-color: #fff;
+        }
+
+        .water {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 0%; /* Будет меняться через JS */
+            background-color: var(--main-blue);
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+        }
+
+        /* Сетка маленьких стаканчиков */
+        .cups-grid {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .cup {
+            width: 50px;
+            height: 70px;
+            border: 3px solid var(--main-blue);
+            border-bottom-left-radius: 10px;
+            border-bottom-right-radius: 10px;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            background-color: white;
+            user-select: none;
+        }
+
+        .cup.active {
+            background-color: var(--main-blue);
+            color: white;
+        }
+
+        /* Похвала */
+        #message {
+            height: 3rem;
+            margin-bottom: 1rem;
+            font-weight: 400;
+            line-height: 1.4;
+            color: var(--main-blue);
+        }
+
+        /* Кнопка сброса */
+        .reset-btn {
+            background-color: transparent;
+            border: 1px solid #dcdde1;
+            color: #7f8c8d;
+            padding: 8px 20px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-family: 'Montserrat', sans-serif;
+            font-size: 0.8rem;
+            transition: var(--transition);
+        }
+
+        .reset-btn:hover {
+            background-color: #f5f6fa;
+            color: #2f3640;
+        }
+
+        /* Адаптивность */
+        @media (max-width: 480px) {
+            .container {
+                padding: 1.5rem;
+            }
+            .cups-grid {
+                gap: 8px;
+            }
+            .cup {
+                width: 45px;
+                height: 60px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Мой водный баланс</h1>
+
+    <div class="glass-container">
+        <div class="water" id="water-fill">0%</div>
+    </div>
+
+    <div id="message">Начнем? Пей чистую воду для здоровья!</div>
+
+    <div class="cups-grid" id="cups-grid">
+        </div>
+
+    <button class="reset-btn" onclick="resetProgress()">Начать заново</button>
+</div>
+
+<script>
+    const totalCups = 5;
+    const waterFill = document.getElementById('water-fill');
+    const message = document.getElementById('message');
+    const cupsGrid = document.getElementById('cups-grid');
+
+    // Массив фраз для похвалы
+    const praises = [
+        "Отличное начало! 💧",
+        "Так держать, ты молодец! ✨",
+        "Уже больше половины! Твоя кожа скажет спасибо 🌊",
+        "Почти цель! Еще чуть-чуть 🚀",
+        "Легендарно! Ты выполнил норму на сегодня! 🎉"
+    ];
+
+    // Инициализация стаканчиков
+    function initCups() {
+        cupsGrid.innerHTML = '';
+        for (let i = 0; i < totalCups; i++) {
+            const cup = document.createElement('div');
+            cup.classList.add('cup');
+            cup.innerText = '250 мл';
+            cup.addEventListener('click', () => toggleCup(i));
+            cupsGrid.appendChild(cup);
+        }
+    }
+
+    // Переключение состояния стакана
+    function toggleCup(index) {
+        const cups = document.querySelectorAll('.cup');
+        
+        // Логика: если нажимаем на стакан, то либо заполняем его и все предыдущие,
+        // либо, если он уже последний активный, снимаем выделение.
+        if(cups[index].classList.contains('active') && (index === totalCups - 1 || !cups[index + 1].classList.contains('active'))) {
+            cups[index].classList.remove('active');
+        } else {
+            cups.forEach((cup, idx) => {
+                if(idx <= index) {
+                    cup.classList.add('active');
+                } else {
+                    cup.classList.remove('active');
+                }
+            });
+        }
+
+        updateProgress();
+    }
+
+    // Обновление прогресса
+    function updateProgress() {
+        const activeCups = document.querySelectorAll('.cup.active').length;
+        const percentage = (activeCups / totalCups) * 100;
+
+        // Обновляем большой стакан
+        waterFill.style.height = `${percentage}%`;
+        waterFill.innerText = percentage > 0 ? `${percentage}%` : '';
+
+        // Обновляем текст похвалы
+        if (activeCups === 0) {
+            message.innerText = "Начнем? Пей чистую воду для здоровья!";
+        } else {
+            message.innerText = praises[activeCups - 1];
+        }
+    }
+
+    // Сброс всего
+    function resetProgress() {
+        const cups = document.querySelectorAll('.cup');
+        cups.forEach(cup => cup.classList.remove('active'));
+        updateProgress();
+    }
+
+    // Запуск приложения
+    initCups();
+</script>
+
+</body>
+</html>
